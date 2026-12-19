@@ -5,6 +5,7 @@ import { S, hooks } from "../state.js";
 import { insertEvent, deleteEvent } from "../db.js";
 import { pon, bump, showToast, lastId, clearLastId } from "../ui.js";
 import { dayListHTML, openEditor } from "./edit.js";
+import { askPermission, showTimer, clearTimer } from "../notify.js";
 const todayRows = () => { const k = dayOf(Date.now()); return S.rows.filter(r => dayOf(r.at) === k); };
 const total = (list, kind) => list.filter(r => r.kind === kind).reduce((a, r) => a + r.value, 0);
 
@@ -43,9 +44,9 @@ $("cards").addEventListener("click", ev => {
   const b = ev.target.closest(".go"); if (!b || b.disabled) return;
   const i = +b.dataset.i, K = KINDS[i];
   if (!K.timer) return record(i, steps()[i], "", Date.now(), ev);
-  if (!S.timers[K.timer]) { S.timers[K.timer] = Date.now(); store.set("timers", S.timers); pon(false); renderToday(); return; }
+  if (!S.timers[K.timer]) { S.timers[K.timer] = Date.now(); store.set("timers", S.timers); pon(false); renderToday(); askPermission().then(ok => ok && showTimer(K.timer)); return; }
   const start = S.timers[K.timer], m = Math.min(K.timer === "walk" ? 300 : 960, Math.round((Date.now() - start) / 60000));
-  delete S.timers[K.timer]; store.set("timers", S.timers);
+  delete S.timers[K.timer]; store.set("timers", S.timers); clearTimer(K.timer);
   if (m < 1) { renderToday(); showToast("1分未満だったので記録しませんでした", null); return; }
   const s = new Date(start);
   record(i, m, "開始 " + dk(s) + " " + pad(s.getHours()) + ":" + pad(s.getMinutes()), Date.now(), ev);

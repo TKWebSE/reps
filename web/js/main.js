@@ -3,6 +3,7 @@ import { $, logicalNow } from "./util.js";
 import { S, hooks } from "./state.js";
 import { sb, loadRows } from "./db.js";
 import { banner, conn } from "./ui.js";
+import { syncTimers } from "./notify.js";
 import { renderToday } from "./views/today.js";
 import { renderHistory } from "./views/history.js";
 import { renderAnalysis } from "./views/analysis.js";
@@ -51,5 +52,5 @@ async function connect() {
   renderAll();
 }
 sb.auth.onAuthStateChange((ev, s2) => { if (ev === "SIGNED_IN" || ev === "SIGNED_OUT") { if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname + "#today"); connect(); } });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(syncTimers).catch(() => {});
 connect();
