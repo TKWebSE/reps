@@ -23,7 +23,7 @@ addEventListener("hashchange", route);
 // Swipe sideways to move to the next or previous tab (not on controls or the tab bar).
 const TABS = ["today", "history", "analysis", "settings"];
 let sx = 0, sy = 0, st = 0, skip = false;
-addEventListener("touchstart", e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); skip = e.touches.length > 1 || !!e.target.closest("nav,input,.scroll,#toast"); }, { passive: true });
+addEventListener("touchstart", e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); skip = e.touches.length > 1 || !!e.target.closest("nav,input,select,.scroll,#toast,#editor") || $("editor").open; }, { passive: true });
 addEventListener("touchend", e => {
   if (skip) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
   if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - st > 800) return;

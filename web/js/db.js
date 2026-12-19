@@ -16,6 +16,11 @@ export async function insertEvent(kind, value, unit, note, at) {
   if (error) throw error;
   return data.id;
 }
+export async function updateEvent(id, fields) {
+  const f = { ...fields }; if (f.at) f.at = new Date(f.at).toISOString();
+  const { error } = await sb.from("events").update(f).eq("id", Number(id));
+  if (error) throw error;
+}
 export async function deleteEvent(id) {
   const { error } = await sb.from("events").delete().eq("id", Number(id));
   if (error) throw error;
