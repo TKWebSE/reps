@@ -7,6 +7,7 @@ REPS は筋トレ・散歩・睡眠を記録する個人用のWebアプリです
 - どのファイルに何があるかは README.md の「構成」を見る。直したい画面のファイルだけ開けばよい
   - ボタンや今日の記録 → `web/js/views/today.js`
   - グラフ → `web/js/views/history.js`、`web/js/views/analysis.js`
+  - 記録の修正・あとから追加 → `web/js/views/edit.js`
   - 保存・読み込み・ログイン → `web/js/db.js`
   - 種目を増やす → `web/js/config.js`(`KINDS`)
 - 見た目は `web/style.css`、画面の骨組みは `web/index.html`

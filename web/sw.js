@@ -1,8 +1,8 @@
 // Keeps the app shell available offline; records always go to Supabase.
-const CACHE = "reps-v3";
+const CACHE = "reps-v4";
 const SHELL = ["./", "./index.html", "./style.css", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
   "./js/main.js", "./js/util.js", "./js/config.js", "./js/state.js", "./js/db.js", "./js/ui.js",
-  "./js/views/today.js", "./js/views/history.js", "./js/views/analysis.js", "./js/views/settings.js", "./js/views/login.js"];
+  "./js/views/today.js", "./js/views/history.js", "./js/views/analysis.js", "./js/views/settings.js", "./js/views/login.js", "./js/views/edit.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {

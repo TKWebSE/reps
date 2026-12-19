@@ -4,6 +4,7 @@ import { KINDS, steps } from "../config.js";
 import { S, hooks } from "../state.js";
 import { insertEvent, deleteEvent } from "../db.js";
 import { pon, bump, showToast, lastId, clearLastId } from "../ui.js";
+import { dayListHTML, openEditor } from "./edit.js";
 const todayRows = () => { const k = dayOf(Date.now()); return S.rows.filter(r => dayOf(r.at) === k); };
 const total = (list, kind) => list.filter(r => r.kind === kind).reduce((a, r) => a + r.value, 0);
 
@@ -17,9 +18,7 @@ export function renderToday() {
       '<div class="val" id="v' + i + '">' + fmtV(K.unit, total(tr, K.k)) + '</div><div class="sub">' + sub + '</div>' +
       '<button class="go" data-i="' + i + '"' + (S.ready ? "" : " disabled") + '>' + label + '</button></div>';
   }).join("");
-  const list = tr.slice().reverse();
-  $("feedList").innerHTML = list.length ? list.map(r => '<li><span>' + pad(r.at.getHours()) + ":" + pad(r.at.getMinutes()) + '</span><span>' + esc(r.kind) + (r.note === "取り消し" ? "(取り消し)" : "") + '</span><b>' + esc(fmtV((KINDS.find(K => K.k === r.kind) || { unit: "回" }).unit, r.value)) + '</b></li>').join("")
-    : '<li class="muted">まだ記録がありません。上のボタンを押すと、ここに並びます。</li>';
+  $("feedList").innerHTML = dayListHTML(tr, "まだ記録がありません。上のボタンを押すと、ここに並びます。");
   tick();
 }
 function tick() {
@@ -51,3 +50,5 @@ $("cards").addEventListener("click", ev => {
   const s = new Date(start);
   record(i, m, "開始 " + dk(s) + " " + pad(s.getHours()) + ":" + pad(s.getMinutes()), Date.now(), ev);
 });
+
+$("addToday").addEventListener("click", () => openEditor(null, dayOf(Date.now())));

@@ -38,13 +38,14 @@
 
 <section id="v-today" class="view" aria-label="今日">
   <div class="cards" id="cards"></div>
-  <div id="feed"><h2>今日の記録</h2><ol id="feedList"></ol></div>
+  <div id="feed"><h2>今日の記録</h2><ol id="feedList" class="daylist"></ol><button class="ghost" id="addToday" type="button">＋ 記録をあとから追加</button></div>
 </section>
 
 <section id="v-history" class="view" aria-label="振り返り">
   <div class="seg" id="range"></div>
   <div class="hgrid" id="hist"></div>
-  <div class="panel"><h3 id="calTitle">今月の運動した日</h3><div class="cal" id="cal"></div></div>
+  <div class="panel"><div class="calhead"><button class="ghost sm" id="calPrev" type="button" aria-label="前の月">‹</button><h3 id="calTitle">今月の運動した日</h3><button class="ghost sm" id="calNext" type="button" aria-label="次の月">›</button></div><div class="cal" id="cal"></div></div>
+  <div class="panel"><h3 id="dayTitle">この日の記録</h3><ol id="dayList" class="daylist"></ol><button class="ghost" id="addDay" type="button">＋ この日に記録を追加</button></div>
 </section>
 
 <section id="v-analysis" class="view" aria-label="分析">
@@ -65,6 +66,17 @@
   <p class="muted" style="font-size:14px">記録はSupabaseのプロジェクト reps の表 events に保存され、ログインした本人だけが読み書きできます。Claudeから書いた記録も同じ表に入ります。散歩と睡眠のタイマーは、この端末だけで動きます。スマホではブラウザのメニューの「ホーム画面に追加」でアプリとして入れられます。</p>
 </section>
 </div>
+<dialog id="editor" aria-labelledby="edTitle">
+  <form id="edForm" method="dialog">
+    <h3 id="edTitle">記録を直す</h3>
+    <label class="ed">種目<select id="edKind"></select></label>
+    <label class="ed" id="edStartRow">開始<input type="datetime-local" id="edStart"></label>
+    <label class="ed"><span id="edAtLabel">時刻</span><input type="datetime-local" id="edAt" required></label>
+    <label class="ed" id="edCountRow">回数<input type="number" id="edCount" min="1" step="1" inputmode="numeric"></label>
+    <p class="muted" id="edHint"></p>
+    <div class="edbtns"><button type="button" class="ghost danger" id="edDelete">削除</button><span></span><button type="button" class="ghost" id="edCancel">やめる</button><button type="submit" class="btn" id="edSave">保存</button></div>
+  </form>
+</dialog>
 <div id="toast" role="status" aria-live="polite"><span id="toastText"></span><button id="undoBtn">取り消す</button></div>
 
 
