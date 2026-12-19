@@ -1,6 +1,6 @@
 // Fixing records afterwards: a list of one day's records with a "直す" button each, and the editor dialog.
 import { $, esc, pad, dk, fmtV, toLocalInput, fromLocalInput } from "../util.js";
-import { KINDS } from "../config.js";
+import { KINDS, startOf } from "../config.js";
 import { S, hooks } from "../state.js";
 import { insertEvent, updateEvent, deleteEvent } from "../db.js";
 import { showToast } from "../ui.js";
@@ -17,7 +17,6 @@ export function dayListHTML(rows, empty) {
 }
 
 let editing = null; // the row being fixed, or null when adding
-const startOf = r => { const m = /開始 (\d{4}-\d\d-\d\d) (\d\d:\d\d)/.exec(r.note || ""); return m ? new Date(m[1] + "T" + m[2]) : new Date(r.at - r.value * 60000); };
 
 function layout() {
   const kind = $("edKind").value, timer = isTimer(kind);
@@ -49,9 +48,9 @@ export function openEditor(row, dayKey) {
 
 $("edKind").addEventListener("change", () => {
   if (editing) return layout();
-  const k = $("edKind").value, base = $("edAt").value.slice(0, 10);
-  // Sensible defaults when adding: sleep ends in the morning, a walk in the evening.
-  if (k === "睡眠") { const end = new Date(base + "T07:00"); $("edAt").value = toLocalInput(end); $("edStart").value = toLocalInput(new Date(end - 8 * 36e5)); }
+  const k = $("edKind").value, base = (isTimer(k) && $("edStart").value ? $("edStart").value : $("edAt").value).slice(0, 10);
+  // Sensible defaults when adding: sleep from 23:00 that night, a walk in the evening.
+  if (k === "睡眠") { const start = new Date(base + "T23:00"); $("edStart").value = toLocalInput(start); $("edAt").value = toLocalInput(new Date(+start + 8 * 36e5)); } // the night of that day
   else if (k === "散歩") { const end = new Date(base + "T18:30"); $("edAt").value = toLocalInput(end); $("edStart").value = toLocalInput(new Date(end - 30 * 60000)); }
   else $("edCount").value = k === "ダンベル" ? 5 : 50;
   layout();
