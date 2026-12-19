@@ -1,20 +1,21 @@
-import { $, dk, dayOf, addDays, logicalNow } from "../util.js";
+import { $, dk, addDays, logicalNow } from "../util.js";
 import { S } from "../state.js";
+import { rowDay } from "../config.js";
 let lag = true;
-// Analysis: walk minutes of a day against the sleep recorded the next morning (or the same day).
+// Analysis: walk minutes of a day against that night's sleep (or the night before). Sleep belongs to the day it started.
 function pairs() {
   const out = [];
   for (let j = 1; j <= 90; j++) {
-    const d = addDays(logicalNow(), -j), wake = lag ? addDays(d, 1) : d;
-    const sleep = S.rows.filter(r => r.kind === "睡眠" && dayOf(r.at) === dk(wake)).reduce((a, r) => a + r.value, 0);
+    const d = addDays(logicalNow(), -j), night = lag ? d : addDays(d, -1);
+    const sleep = S.rows.filter(r => r.kind === "睡眠" && rowDay(r) === dk(night)).reduce((a, r) => a + r.value, 0);
     if (sleep <= 0) continue;
-    out.push({ x: S.rows.filter(r => r.kind === "散歩" && dayOf(r.at) === dk(d)).reduce((a, r) => a + r.value, 0), y: sleep });
+    out.push({ x: S.rows.filter(r => r.kind === "散歩" && rowDay(r) === dk(d)).reduce((a, r) => a + r.value, 0), y: sleep });
   }
   return out;
 }
 function corr(p) { const n = p.length, mx = p.reduce((a, b) => a + b.x, 0) / n, my = p.reduce((a, b) => a + b.y, 0) / n; let sxy = 0, sxx = 0, syy = 0; p.forEach(({ x, y }) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; }); return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null; }
 export function renderAnalysis() {
-  $("lag").innerHTML = '<button data-l="1" aria-pressed="' + lag + '">散歩の夜の睡眠と比べる</button><button data-l="0" aria-pressed="' + !lag + '">同じ日の記録と比べる</button>';
+  $("lag").innerHTML = '<button data-l="1" aria-pressed="' + lag + '">散歩の夜の睡眠と比べる</button><button data-l="0" aria-pressed="' + !lag + '">前の夜の睡眠と比べる</button>';
   const p = pairs(), r = p.length >= 5 ? corr(p) : null, walked = p.filter(v => v.x >= 20), rest = p.filter(v => v.x < 20), avg = a => a.length ? a.reduce((s, v) => s + v.y, 0) / a.length : null;
   const aw = avg(walked), ar = avg(rest);
   let f;
