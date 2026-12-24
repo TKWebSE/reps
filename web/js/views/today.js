@@ -32,6 +32,8 @@ function fitValues() {
   });
 }
 new ResizeObserver(fitValues).observe($("cards"));
+// The web font arrives after the first draw and is wider than the fallback, so fit again once it has loaded.
+if (document.fonts) { document.fonts.ready.then(fitValues); document.fonts.addEventListener?.("loadingdone", fitValues); }
 function tick() {
   document.querySelectorAll("[data-run]").forEach(el => { const s = Math.max(0, Math.floor((Date.now() - S.timers[el.dataset.run]) / 1000)); el.textContent = Math.floor(s / 3600) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60); });
 }
