@@ -20,8 +20,18 @@ export function renderToday() {
       '<button class="go" data-i="' + i + '"' + (S.ready ? "" : " disabled") + '>' + label + '</button></div>';
   }).join("");
   $("feedList").innerHTML = dayListHTML(tr, "まだ記録がありません。上のボタンを押すと、ここに並びます。");
+  fitValues();
   tick();
 }
+// Long totals such as "2時間31分" shrink to fit the card instead of being cut off.
+function fitValues() {
+  document.querySelectorAll(".card .val").forEach(el => {
+    el.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && size > 18) { size -= 2; el.style.fontSize = size + "px"; }
+  });
+}
+new ResizeObserver(fitValues).observe($("cards"));
 function tick() {
   document.querySelectorAll("[data-run]").forEach(el => { const s = Math.max(0, Math.floor((Date.now() - S.timers[el.dataset.run]) / 1000)); el.textContent = Math.floor(s / 3600) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60); });
 }
