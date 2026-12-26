@@ -34,6 +34,7 @@ try:
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         card=page.locator(".card").filter(has_text="ランニング")
+        expect(page.locator("#toast")).to_be_hidden()
         expect(card.locator(".val")).to_have_text("4周")
         expect(card.locator("button")).to_have_text("+1周")
         expect(page.locator(".card").filter(has_text="スクワット").locator("button")).to_have_text("+50回")
@@ -42,6 +43,7 @@ try:
         expect(page.locator(".card").filter(has_text="睡眠").locator("button")).to_have_text("寝る")
         card.locator("button").click()
         expect(card.locator(".val")).to_have_text("5周")
+        expect(page.locator("#toast")).to_be_visible()
         expect(page.locator("#toastText")).to_have_text("ランニング +1周 を記録しました")
         assert page.evaluate("testRows.at(-1).unit") == "周"
         assert page.evaluate("testRows.at(-1).value") == 1
