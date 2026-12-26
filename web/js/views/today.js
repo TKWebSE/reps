@@ -1,4 +1,4 @@
-// Today: the four buttons, walk and sleep timers, and today's list.
+// Today: the activity buttons, walk and sleep timers, and today's list.
 import { $, esc, pad, dk, fmtV, store, dayOf } from "../util.js";
 import { KINDS, steps, rowDay } from "../config.js";
 import { S, hooks } from "../state.js";
@@ -13,7 +13,7 @@ export function renderToday() {
   const tr = todayRows(), st = steps();
   $("cards").innerHTML = KINDS.map((K, i) => {
     const run = K.timer && S.timers[K.timer];
-    const label = K.timer ? (run ? (K.timer === "walk" ? "終了" : "起きた") : (K.timer === "walk" ? "開始" : "寝る")) : "+" + st[i] + "回";
+    const label = K.timer ? (run ? (K.timer === "walk" ? "終了" : "起きた") : (K.timer === "walk" ? "開始" : "寝る")) : "+" + (K.fixedStep ?? st[i]) + K.unit;
     const sub = run ? (K.timer === "walk" ? "散歩中 " : "睡眠中 ") + '<span data-run="' + K.timer + '"></span>' : "";
     return '<div class="card' + (run ? " run" : "") + '" id="c' + i + '"><div class="nm"><svg viewBox="0 0 20 20" aria-hidden="true">' + K.icon + '</svg>' + K.k + '</div>' +
       '<div class="val" id="v' + i + '">' + fmtV(K.unit, total(tr, K.k)) + '</div><div class="sub">' + sub + '</div>' +
@@ -55,7 +55,7 @@ $("undoBtn").addEventListener("click", async () => {
 $("cards").addEventListener("click", ev => {
   const b = ev.target.closest(".go"); if (!b || b.disabled) return;
   const i = +b.dataset.i, K = KINDS[i];
-  if (!K.timer) return record(i, steps()[i], "", Date.now(), ev);
+  if (!K.timer) return record(i, K.fixedStep ?? steps()[i], "", Date.now(), ev);
   if (!S.timers[K.timer]) { S.timers[K.timer] = Date.now(); store.set("timers", S.timers); pon(false); renderToday(); askPermission().then(ok => ok && showTimer(K.timer)); return; }
   const start = S.timers[K.timer], m = Math.min(K.timer === "walk" ? 300 : 960, Math.round((Date.now() - start) / 60000));
   delete S.timers[K.timer]; store.set("timers", S.timers); clearTimer(K.timer);
