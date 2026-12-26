@@ -27,7 +27,8 @@ nav a[aria-current=page]{background:var(--mint);color:var(--on);border-color:var
 .view{display:none}.view.on{display:block;animation:fade .2s ease-out}
 @keyframes fade{from{opacity:.3;transform:translateY(6px)}}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-@media(min-width:860px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:860px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1050px){.cards{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .card{background:var(--card);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:10px;min-height:250px;position:relative;overflow:hidden}
 .card.run{box-shadow:inset 0 0 0 3px var(--sun)}
 .card .nm{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}
