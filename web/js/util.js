@@ -12,5 +12,5 @@ export const dayOf = t => dk(new Date(t) - DAY_START_HOUR * 36e5);
 export const toLocalInput = t => { const x = new Date(t); return dk(x) + "T" + pad(x.getHours()) + ":" + pad(x.getMinutes()); };
 export const fromLocalInput = v => v ? new Date(v) : null;
 export const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-export const fmtV = (unit, v) => unit === "回" ? Math.round(v).toLocaleString("ja-JP") + "回" : v < 60 ? Math.round(v) + "分" : Math.floor(v / 60) + "時間" + (Math.round(v % 60) ? Math.round(v % 60) + "分" : "");
+export const fmtV = (unit, v) => unit !== "分" ? Math.round(v).toLocaleString("ja-JP") + unit : v < 60 ? Math.round(v) + "分" : Math.floor(v / 60) + "時間" + (Math.round(v % 60) ? Math.round(v % 60) + "分" : "");
 export const store = { get(k, f) { try { const v = localStorage.getItem("actlog." + k); return v == null ? f : JSON.parse(v); } catch { return f; } }, set(k, v) { try { localStorage.setItem("actlog." + k, JSON.stringify(v)); } catch {} } };

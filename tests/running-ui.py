@@ -1,0 +1,87 @@
+"""REPS browser smoke test and README screenshots; no production database access."""
+import datetime
+import functools
+import pathlib
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+MOCK = (ROOT / "tests" / "mock-supabase.js").read_text(encoding="utf-8")
+OUT = ROOT / "test-output"
+OUT.mkdir(exist_ok=True)
+server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(SimpleHTTPRequestHandler, directory=ROOT / "web"))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{server.server_port}/"
+def context(browser, *, worker="block"):
+    c = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, timezone_id="Asia/Tokyo", service_workers=worker)
+    c.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@*/dist/umd/supabase.min.js", lambda route: route.fulfill(status=200, content_type="application/javascript", body=MOCK))
+    # Block real database traffic even if our local fixture fails.
+    c.route("https://*.supabase.co/**", lambda route: route.abort())
+    return c
+def open_page(c):
+    page = c.new_page()
+    page.clock.install(time=datetime.datetime(2026,12,26,13,0,tzinfo=datetime.timezone.utc))
+    page.goto(URL)
+    expect(page.locator("#conn")).to_have_text("Supabaseにつながっています")
+    page.evaluate("document.fonts.ready")
+    return page
+try:
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        c = context(browser)
+        page = open_page(c)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        card=page.locator(".card").filter(has_text="ランニング")
+        expect(page.locator("#toast")).to_be_hidden()
+        expect(card.locator(".val")).to_have_text("4周")
+        expect(card.locator("button")).to_have_text("+1周")
+        expect(page.locator(".card").filter(has_text="スクワット").locator("button")).to_have_text("+50回")
+        expect(page.locator(".card").filter(has_text="ダンベル").locator("button")).to_have_text("+5回")
+        expect(page.locator(".card").filter(has_text="散歩").locator("button")).to_have_text("開始")
+        expect(page.locator(".card").filter(has_text="睡眠").locator("button")).to_have_text("寝る")
+        card.locator("button").click()
+        expect(card.locator(".val")).to_have_text("5周")
+        expect(page.locator("#toast")).to_be_visible()
+        expect(page.locator("#toastText")).to_have_text("ランニング +1周 を記録しました")
+        assert page.evaluate("testRows.at(-1).unit") == "周"
+        assert page.evaluate("testRows.at(-1).value") == 1
+        page.locator("#undoBtn").click()
+        expect(card.locator(".val")).to_have_text("4周")
+        page.locator("#addToday").click()
+        page.locator("#edKind").select_option("ランニング")
+        expect(page.locator("#edCountLabel")).to_have_text("周回数")
+        expect(page.locator("#edCount")).to_have_value("1")
+        page.locator("#edCount").fill("2"); page.locator("#edSave").click()
+        expect(card.locator(".val")).to_have_text("6周")
+        page.locator("#feedList li").filter(has_text="2周").get_by_role("button", name="直す").click()
+        page.locator("#edCount").fill("3"); page.locator("#edSave").click()
+        expect(card.locator(".val")).to_have_text("7周")
+        assert page.evaluate("testRows.at(-1).unit") == "周"
+        page.get_by_role("link", name="振り返り").click()
+        for label in ("週", "月", "年"):
+            page.get_by_role("button", name=label, exact=True).click()
+            expect(page.locator("#hist .panel").filter(has_text="ランニング").locator("h3 span")).to_have_text("22周" if label == "週" else "26周")
+        page.get_by_role("link", name="分析").click()
+        expect(page.locator("#scatter")).to_be_visible()
+        page.get_by_role("link", name="設定").click()
+        expect(page.locator("#stepSq")).to_have_value("50")
+        assert not errors, errors
+        c.close()
+        # Capture new screenshots from an unmodified synthetic data set.
+        c = context(browser)
+        page = open_page(c)
+        page.screenshot(path=OUT / "today.png", full_page=True, animations="disabled")
+        page.get_by_role("link", name="振り返り").click()
+        page.screenshot(path=OUT / "history.png", full_page=True, animations="disabled")
+        c.close()
+        # Verify service worker installation, using an isolated fresh synthetic fixture.
+        c = context(browser, worker="allow")
+        page = open_page(c)
+        assert page.evaluate("navigator.serviceWorker.ready.then(async r => !!r.active && (await caches.keys()).includes('reps-v11'))")
+        c.close()
+        browser.close()
+        print("PASS: real Chromium mobile viewport, lap record, undo, add/edit, history, existing controls, analysis/settings, service worker, README screenshot capture.")
+finally:
+    server.shutdown()

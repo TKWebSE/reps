@@ -22,6 +22,7 @@ function layout() {
   const kind = $("edKind").value, timer = isTimer(kind);
   $("edStartRow").hidden = !timer; $("edCountRow").hidden = timer;
   $("edAtLabel").textContent = timer ? "終了" : "時刻";
+  $("edCountLabel").textContent = unitOf(kind) === "周" ? "周回数" : "回数";
   $("edStart").required = timer; $("edCount").required = !timer;
   const s = fromLocalInput($("edStart").value), e = fromLocalInput($("edAt").value);
   $("edHint").textContent = timer && s && e ? (e > s ? "時間: " + fmtV("分", Math.round((e - s) / 60000)) : "終了は開始より後にしてください") : "";
@@ -52,7 +53,7 @@ $("edKind").addEventListener("change", () => {
   // Sensible defaults when adding: sleep from 23:00 that night, a walk in the evening.
   if (k === "睡眠") { const start = new Date(base + "T23:00"); $("edStart").value = toLocalInput(start); $("edAt").value = toLocalInput(new Date(+start + 8 * 36e5)); } // the night of that day
   else if (k === "散歩") { const end = new Date(base + "T18:30"); $("edAt").value = toLocalInput(end); $("edStart").value = toLocalInput(new Date(end - 30 * 60000)); }
-  else $("edCount").value = k === "ダンベル" ? 5 : 50;
+  else $("edCount").value = k === "ランニング" ? 1 : k === "ダンベル" ? 5 : 50;
   layout();
 });
 ["edStart", "edAt"].forEach(id => $(id).addEventListener("input", layout));
@@ -68,7 +69,7 @@ $("edForm").addEventListener("submit", async ev => {
     note = "開始 " + dk(start) + " " + pad(start.getHours()) + ":" + pad(start.getMinutes()) + (editing ? "(あとから修正)" : "(あとから追加)");
   } else {
     value = Math.round(+$("edCount").value);
-    if (!(value >= 1)) { showToast("回数を入れてください", null); return; }
+    if (!(value >= 1)) { showToast(unitOf(kind) === "周" ? "周回数を入れてください" : "回数を入れてください", null); return; }
   }
   $("edSave").disabled = true;
   try {

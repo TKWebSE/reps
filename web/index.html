@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<meta name="description" content="A personal activity log app with four big tap cards for squats, dumbbell lifts, walk time and sleep time, saved to a database as each tap happens with a soft pop sound. A history view shows week, month and year bars and a calendar of active days, and an analysis view plots walk time against sleep time with a correlation. Like a habit tracker or fitness log.">
+<meta name="description" content="A personal activity log app with tap cards for squats, dumbbell lifts, running laps, walk time and sleep time, saved to a database as each tap happens with a soft pop sound. A history view shows week, month and year bars and a calendar of active days, and an analysis view plots walk time against sleep time with a correlation. Like a habit tracker or fitness log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 </head>
@@ -73,7 +73,7 @@
     <label class="ed">種目<select id="edKind"></select></label>
     <label class="ed" id="edStartRow">開始<input type="datetime-local" id="edStart"></label>
     <label class="ed"><span id="edAtLabel">時刻</span><input type="datetime-local" id="edAt" required></label>
-    <label class="ed" id="edCountRow">回数<input type="number" id="edCount" min="1" step="1" inputmode="numeric"></label>
+    <label class="ed" id="edCountRow"><span id="edCountLabel">回数</span><input type="number" id="edCount" min="1" step="1" inputmode="numeric"></label>
     <p class="muted" id="edHint"></p>
     <div class="edbtns"><button type="button" class="ghost danger" id="edDelete">削除</button><span></span><button type="button" class="ghost" id="edCancel">やめる</button><button type="submit" class="btn" id="edSave">保存</button></div>
   </form>
