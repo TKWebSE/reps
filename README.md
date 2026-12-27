@@ -15,6 +15,16 @@
 |---|---|---|---|
 | <img src="docs/images/today.png" width="200"> | <img src="docs/images/history.png" width="200"> | <img src="docs/images/analysis.png" width="200"> | <img src="docs/images/settings.png" width="200"> |
 
+### 見た目の決まり
+
+暗いガラス調です。色と面の値は `web/style.css` の先頭にまとめてあります。
+
+- 記録するボタンはミントからシアンの光沢、計測中は黄色の縁と「散歩中 / 睡眠中」の文字で示す(色だけに頼らない)
+- 触れると縁が光り、押すと少し沈む。選択中のタブや期間は緑の面にする
+- 押す部分は44px以上(カレンダーの日付を除く)。連打しても1回ずつ数え、拡大表示にならない
+- 端末の「動きを減らす」「透明度を下げる」設定に従う
+- アイコンは自作のSVG。外部の部品は増やしていない(書体の M PLUS Rounded 1c は SIL Open Font License)
+
 ## 要件定義
 
 ### 目的
@@ -67,7 +77,7 @@
 
 **操作**
 
-- 下のタブ、または左右のスワイプで画面を切り替える
+- スマホは画面下のタブ(PCでは上のタブ)、または左右のスワイプで画面を切り替える
 - 画面ごとにURL(`#today` `#history` `#analysis` `#settings`)があり、直接開ける
 
 ### 非機能要件
