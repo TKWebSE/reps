@@ -2,11 +2,11 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>REPS</title>
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0E3B43">
+<meta name="theme-color" content="#090e1b">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
@@ -22,7 +22,10 @@
   <span id="conn">つないでいます…</span>
 </header>
 <nav aria-label="画面">
-  <a href="#today">今日</a><a href="#history">振り返り</a><a href="#analysis">分析</a><a href="#settings">設定</a>
+  <a href="#today"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/><circle cx="10" cy="10" r="8"/></svg>今日</a>
+  <a href="#history"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16V9M10 16V4M16 16v-5"/></svg>振り返り</a>
+  <a href="#analysis"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v14h14"/><circle cx="8" cy="12" r="1.2"/><circle cx="11" cy="8" r="1.2"/><circle cx="15" cy="6" r="1.2"/></svg>分析</a>
+  <a href="#settings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg>設定</a>
 </nav>
 <div id="banner" role="status"></div>
 <form id="login" class="panel" hidden>

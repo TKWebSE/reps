@@ -13,8 +13,8 @@ OUT.mkdir(exist_ok=True)
 server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(SimpleHTTPRequestHandler, directory=ROOT / "web"))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{server.server_port}/"
-def context(browser, *, worker="block"):
-    c = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, timezone_id="Asia/Tokyo", service_workers=worker)
+def context(browser, *, worker="block", width=390, height=844, **options):
+    c = browser.new_context(viewport={"width": width, "height": height}, **options, device_scale_factor=2, timezone_id="Asia/Tokyo", service_workers=worker)
     c.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@*/dist/umd/supabase.min.js", lambda route: route.fulfill(status=200, content_type="application/javascript", body=MOCK))
     # Block real database traffic even if our local fixture fails.
     c.route("https://*.supabase.co/**", lambda route: route.abort())
@@ -72,14 +72,60 @@ try:
         # Capture new screenshots from an unmodified synthetic data set.
         c = context(browser)
         page = open_page(c)
-        page.screenshot(path=OUT / "today.png", full_page=True, animations="disabled")
-        page.get_by_role("link", name="振り返り").click()
-        page.screenshot(path=OUT / "history.png", full_page=True, animations="disabled")
+        for name, file in (("今日", "today"), ("振り返り", "history"), ("分析", "analysis"), ("設定", "settings")):
+            page.get_by_role("link", name=name).click()
+            # Grow the window to the whole page, so the fixed tabs land at the bottom of the picture.
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.set_viewport_size({"width": 390, "height": page.evaluate("document.documentElement.scrollHeight")})
+            page.screenshot(path=OUT / f"{file}.png", animations="disabled")
+        c.close()
+        # Layout: nothing overflows or hides behind the bottom tabs, and every control is big enough to tap.
+        for width, height in ((320, 568), (360, 740), (412, 915), (1280, 800)):
+            phone = width < 860
+            c = context(browser, width=width, height=height, has_touch=phone, is_mobile=phone)
+            page = open_page(c)
+            for name, file in (("今日", "today"), ("振り返り", "history"), ("分析", "analysis"), ("設定", "settings")):
+                page.get_by_role("link", name=name).click()
+                expect(page.get_by_role("link", name=name)).to_have_attribute("aria-current", "page")
+                page.evaluate("document.getAnimations().forEach(a => a.finish())")
+                assert page.evaluate("document.documentElement.scrollWidth - innerWidth") == 0, (width, name)
+                small = page.evaluate("""[...document.querySelectorAll('nav a, .view.on button:not(.cal *), .view.on input:not([type=checkbox])')]
+                    .filter(e => e.offsetWidth && Math.min(e.offsetHeight, e.offsetWidth) < 44).map(e => e.outerHTML.slice(0, 90))""")
+                assert not small, (width, name, small)
+                if phone:
+                    page.evaluate("scrollTo(0, 1e6)")
+                    gap = page.evaluate("document.querySelector('nav').getBoundingClientRect().top - document.querySelector('.view.on').getBoundingClientRect().bottom")
+                    assert gap >= 0, (width, name, gap)
+                if width == 1280:
+                    page.screenshot(path=OUT / f"desktop-{file}.png", animations="disabled")
+            c.close()
+        # Quick repeated taps each count as one lap, and the toast never covers the tabs or blocks the next tap.
+        c = context(browser, has_touch=True, is_mobile=True, reduced_motion="reduce")
+        page = open_page(c)
+        lap = page.locator(".card").filter(has_text="ランニング")
+        for _ in range(3):
+            lap.locator("button").tap()
+        expect(lap.locator(".val")).to_have_text("7周")
+        expect(page.locator("#toast")).to_be_visible()
+        assert page.evaluate("document.querySelector('nav').getBoundingClientRect().top - document.querySelector('#toast').getBoundingClientRect().bottom") >= 0
+        page.locator("#undoBtn").tap()
+        expect(lap.locator(".val")).to_have_text("6周")
+        # A running timer is shown by text and colour, and stopping it at once records nothing.
+        walk = page.locator(".card").filter(has_text="散歩")
+        walk.locator("button").tap()
+        expect(walk.locator("button")).to_have_text("終了")
+        expect(walk.locator(".sub")).to_contain_text("散歩中")
+        page.screenshot(path=OUT / "timer.png", animations="disabled")
+        walk.locator("button").tap()
+        expect(page.locator("#toastText")).to_contain_text("1分未満")
+        page.locator("#feedList button").first.tap()
+        expect(page.locator("#editor")).to_be_visible()
+        page.screenshot(path=OUT / "editor.png", animations="disabled")
         c.close()
         # Verify service worker installation, using an isolated fresh synthetic fixture.
         c = context(browser, worker="allow")
         page = open_page(c)
-        assert page.evaluate("navigator.serviceWorker.ready.then(async r => !!r.active && (await caches.keys()).includes('reps-v11'))")
+        assert page.evaluate("navigator.serviceWorker.ready.then(async r => !!r.active && (await caches.keys()).includes('reps-v12'))")
         c.close()
         browser.close()
         print("PASS: real Chromium mobile viewport, lap record, undo, add/edit, history, existing controls, analysis/settings, service worker, README screenshot capture.")
