@@ -77,7 +77,11 @@ try:
           {id:2,kind:"散歩",at:ts(0,4,10),value:10},
           {id:3,kind:"散歩",at:ts(2,12,0),value:0},
           {id:4,kind:"睡眠",at:ts(0,8,0),value:480},
-          {id:5,kind:"睡眠",at:ts(1,8,0),value:420}
+          {id:5,kind:"睡眠",at:ts(1,8,0),value:420},
+          {id:6,kind:"睡眠",at:ts(2,8,0),value:360},
+          {id:7,kind:"散歩",at:ts(4,12,0),value:20},
+          {id:8,kind:"睡眠",at:ts(3,8,0),value:540},
+          {id:9,kind:"睡眠",at:ts(4,8,0),value:300}
         ];
         """
         c.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@*/dist/umd/supabase.min.js",
@@ -89,12 +93,14 @@ try:
             expect(page.locator("#daily tr")).to_have_count(days)
         expect(page.locator("#daily tr").first.locator("td")).to_have_text(["10分", "8時間"])
         expect(page.locator("#daily tr").nth(1).locator("td")).to_have_text(["0分", "7時間"])
-        expect(page.locator("#daily tr").nth(2).locator("td")).to_have_text(["—", "—"])
-        expect(page.locator("#totals tr").nth(1).locator("td")).to_have_text(["10分", "5分", "2日"])
-        expect(page.locator("#scatter circle")).to_have_count(2)
-        page.get_by_role("button", name="前の夜の睡眠").click()
+        expect(page.locator("#daily tr").nth(2).locator("td")).to_have_text(["—", "6時間"])
+        expect(page.locator("#totals tr").nth(1).locator("td")).to_have_text(["30分", "10分", "3日"])
+        expect(page.locator("#scatter circle")).to_have_count(5)
+        expect(page.locator("#stats b")).to_have_text(["0.88", "5日", "9.0時間", "6.5時間"])
+        page.get_by_role("button", name="散歩日の前夜の睡眠").click()
         expect(page.locator("#daily tr").first.locator("td")).to_have_text(["10分", "7時間"])
-        expect(page.locator("#scatter circle")).to_have_count(1)
+        expect(page.locator("#night")).to_have_text("前日夜の睡眠")
+        expect(page.locator("#scatter circle")).to_have_count(4)
         page.locator("#trendRange").evaluate("""el => {
           el.dispatchEvent(new TouchEvent("touchstart", {bubbles:true,touches:[new Touch({identifier:1,target:el,clientX:220})]}));
           el.dispatchEvent(new TouchEvent("touchend", {bubbles:true,changedTouches:[new Touch({identifier:1,target:el,clientX:20})]}));

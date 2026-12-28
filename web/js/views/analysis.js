@@ -23,7 +23,7 @@ function dailyRows() {
 }
 
 function renderTrends(rows) {
-  const night = lag ? "その夜" : "前の夜";
+  const night = lag ? "その夜" : "前日夜";
   $("trendRange").textContent = "昨日までの推移 " + rows.at(-1).day.slice(5).replace("-", "/") + "〜" + rows[0].day.slice(5).replace("-", "/");
   $("night").textContent = night + "の睡眠";
   const minutes = n => fmtV("分", Math.round(n));
@@ -37,7 +37,7 @@ function renderTrends(rows) {
       <td>${count ? minutes(sum / count) : "—"}</td><td>${count}日</td></tr>`;
   }
   $("totals").innerHTML = '<tr><th>種目</th><th>合計</th><th>平均</th><th>記録日数</th></tr>'
-    + summary("x", "散歩") + summary("y", "睡眠");
+    + summary("x", "散歩") + summary("y", night + "の睡眠");
   function cell(value, peak) {
     if (value == null) return '<td class="muted" aria-label="未記録">—</td>';
     return `<td>${minutes(value)}<i style="width:${100 * value / peak}%"></i></td>`;
@@ -47,20 +47,25 @@ function renderTrends(rows) {
   ).join("");
 }
 
+// Keep missing walks distinct in daily totals. Only comparisons assume zero.
+function comparisonPairs(rows) {
+  return rows.filter(row => row.y != null).map(({ x, y }) => ({ x: x ?? 0, y }));
+}
+
 function corr(p) { const n = p.length, mx = p.reduce((a, b) => a + b.x, 0) / n, my = p.reduce((a, b) => a + b.y, 0) / n; let sxy = 0, sxx = 0, syy = 0; p.forEach(({ x, y }) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; }); return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null; }
 export function renderAnalysis() {
   for (const b of $("days").children) b.setAttribute("aria-pressed", Number(b.value) === days);
   for (const b of $("lag").children) b.setAttribute("aria-pressed", (b.value === "same") === lag);
   const rows = dailyRows();
   renderTrends(rows);
-  const p = rows.filter(v => v.x != null && v.y != null), r = p.length >= 5 ? corr(p) : null, walked = p.filter(v => v.x >= 20), rest = p.filter(v => v.x < 20), avg = a => a.length ? a.reduce((s, v) => s + v.y, 0) / a.length : null;
+  const p = comparisonPairs(rows), r = p.length >= 5 ? corr(p) : null, walked = p.filter(v => v.x >= 20), rest = p.filter(v => v.x < 20), avg = a => a.length ? a.reduce((s, v) => s + v.y, 0) / a.length : null;
   const aw = avg(walked), ar = avg(rest);
   let f;
-  if (p.length < 5) f = "あと" + (5 - p.length) + "日分、散歩と睡眠の両方の記録が必要です";
+  if (p.length < 5) f = "あと" + (5 - p.length) + "日分、睡眠の記録が必要です";
   else if (r == null) f = "散歩か睡眠の時間に変化がないので、まだ比べられません";
   else { const s = Math.abs(r), w = s < 0.2 ? "ほとんど関係なし" : s < 0.4 ? "弱い関係" : s < 0.7 ? "中くらいの関係" : "強い関係"; f = s < 0.2 ? "散歩と睡眠時間には、今のところ" + w : (r > 0 ? "散歩が長い日ほど、睡眠時間も長めです(" : "散歩が長い日ほど、睡眠が短めです(") + w + ")"; }
   $("finding").textContent = f;
-  $("stats").innerHTML = [["相関係数", r == null ? "–" : r.toFixed(2)], ["比べた日数", p.length + "日"], ["20分以上歩いた日の睡眠", aw == null ? "–" : (aw / 60).toFixed(1) + "時間"], ["あまり歩かなかった日の睡眠", ar == null ? "–" : (ar / 60).toFixed(1) + "時間"]]
+  $("stats").innerHTML = [["相関係数", r == null ? "–" : r.toFixed(2)], ["比べた日数", p.length + "日"], ["20分以上歩いた日の睡眠", aw == null ? "–" : (aw / 60).toFixed(1) + "時間"], ["散歩20分未満の日の睡眠", ar == null ? "–" : (ar / 60).toFixed(1) + "時間"]]
     .map(([t, v]) => '<div><span class="muted">' + t + '</span><b>' + v + '</b></div>').join("");
   drawScatter(p);
 }
@@ -73,7 +78,7 @@ function drawScatter(p) {
   svg.innerHTML = gy + gx + (p.length ? p.map(v => '<circle cx="' + X(v.x) + '" cy="' + Y(v.y) + '" r="7" fill="var(--mint)" fill-opacity=".85"/>').join("")
     : '<text x="' + ((L + W - R) / 2) + '" y="' + ((Y(my) + Y(my / 2)) / 2 + 5) + '" text-anchor="middle" fill="currentColor" opacity=".7" font-size="15">比較できる記録がありません</text>');
 }
-const scatterRO = new ResizeObserver(() => drawScatter(dailyRows().filter(v => v.x != null && v.y != null)));
+const scatterRO = new ResizeObserver(() => drawScatter(comparisonPairs(dailyRows())));
 scatterRO.observe($("scatter"));
 for (const id of ["days", "lag"]) {
   $(id).addEventListener("click", e => {
