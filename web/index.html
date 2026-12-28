@@ -52,10 +52,26 @@
 </section>
 
 <section id="v-analysis" class="view" aria-label="分析">
-  <p id="finding">散歩と睡眠の関係</p>
-  <div class="seg" id="lag"></div>
+  <div class="seg" id="days" role="group" aria-label="昨日までの期間">
+    <button value="7">7日</button><button value="30">30日</button><button value="90">90日</button>
+  </div>
+  <div class="seg" id="lag" role="group" aria-label="散歩日と比べる睡眠">
+    <button value="same">その夜の睡眠</button><button value="before">散歩日の前夜の睡眠</button>
+  </div>
+  <div class="panel" id="trends">
+    <h3 id="trendRange" aria-live="polite"></h3>
+    <table id="totals" aria-label="期間の集計"></table>
+    <p class="muted">— は未記録。平均は記録日のみ。棒の長さは列ごとの最大値を基準にしています。</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="日別の推移">
+      <table aria-label="散歩日ごとの時間">
+        <thead><tr><th>散歩日</th><th>散歩</th><th id="night"></th></tr></thead>
+        <tbody id="daily"></tbody>
+      </table>
+    </div>
+  </div>
+  <p id="finding" aria-live="polite"></p>
   <div class="stat" id="stats"></div>
-  <div class="panel"><h3>散歩した時間(横)と睡眠時間(縦)</h3><svg id="scatter" role="img" aria-label="散歩と睡眠の散布図"></svg><p class="muted" style="margin:8px 0 0;font-size:14px">1つの点が1日です。直近90日のうち、睡眠の記録がある日を表示します。</p></div>
+  <div class="panel"><h3>散歩した時間(横)と睡眠時間(縦)</h3><svg id="scatter" role="img" aria-label="散歩と睡眠の散布図"></svg><p class="muted" style="margin:8px 0 0;font-size:14px">1つの点が1日です。睡眠記録がある日を比較します。相関と20分以上・未満の比較に限り、散歩の未記録を0分とします。相関は因果関係を示すものではありません。</p></div>
 </section>
 
 <section id="v-settings" class="view" aria-label="設定">

@@ -124,3 +124,14 @@ nav a{flex:1 1 0;flex-direction:column;gap:0;min-height:52px;padding:0;border-co
 .edbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.edbtns span{flex:1}
 .edbtns .btn{min-height:44px;padding:0 20px;border-radius:99px;background:var(--fill) border-box;color:var(--on);border:1px solid transparent;font:inherit;font-weight:800}
 .edbtns .ghost{margin:0}
+
+#days button,#lag button{flex:1;padding:0 4px}
+#trends{font-size:14px;padding:14px}
+#trends table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right}
+#trends :is(td,th){padding:5px 3px;border-bottom:1px solid var(--line)}
+#trends th:first-child{text-align:left}
+#trends .scroll{max-height:22rem;overflow:auto}
+#trends thead{position:sticky;top:0;background:var(--solid)}
+#daily td{width:39%}
+#daily i{display:block;height:5px;border-radius:4px;background:var(--mint);margin-top:3px}
+#daily td:last-child i{background:var(--cyan)}
