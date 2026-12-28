@@ -69,6 +69,38 @@ try:
         expect(page.locator("#stepSq")).to_have_value("50")
         assert not errors, errors
         c.close()
+        # Synthetic start times straddle 04:00, including a recorded zero.
+        c = context(browser, width=320)
+        fixture = MOCK + """
+        window.testRows = [
+          {id:1,kind:"散歩",at:ts(0,4,5),value:10},
+          {id:2,kind:"散歩",at:ts(0,4,10),value:10},
+          {id:3,kind:"散歩",at:ts(2,12,0),value:0},
+          {id:4,kind:"睡眠",at:ts(0,8,0),value:480},
+          {id:5,kind:"睡眠",at:ts(1,8,0),value:420}
+        ];
+        """
+        c.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@*/dist/umd/supabase.min.js",
+                lambda route: route.fulfill(content_type="application/javascript", body=fixture))
+        page = open_page(c)
+        page.get_by_role("link", name="分析").click()
+        for days in (90, 30, 7):
+            page.locator(f'#days button[value="{days}"]').click()
+            expect(page.locator("#daily tr")).to_have_count(days)
+        expect(page.locator("#daily tr").first.locator("td")).to_have_text(["10分", "8時間"])
+        expect(page.locator("#daily tr").nth(1).locator("td")).to_have_text(["0分", "7時間"])
+        expect(page.locator("#daily tr").nth(2).locator("td")).to_have_text(["—", "—"])
+        expect(page.locator("#totals tr").nth(1).locator("td")).to_have_text(["10分", "5分", "2日"])
+        expect(page.locator("#scatter circle")).to_have_count(2)
+        page.get_by_role("button", name="前の夜の睡眠").click()
+        expect(page.locator("#daily tr").first.locator("td")).to_have_text(["10分", "7時間"])
+        expect(page.locator("#scatter circle")).to_have_count(1)
+        page.locator("#trendRange").evaluate("""el => {
+          el.dispatchEvent(new TouchEvent("touchstart", {bubbles:true,touches:[new Touch({identifier:1,target:el,clientX:220})]}));
+          el.dispatchEvent(new TouchEvent("touchend", {bubbles:true,changedTouches:[new Touch({identifier:1,target:el,clientX:20})]}));
+        }""")
+        expect(page.get_by_role("link", name="設定")).to_have_attribute("aria-current", "page")
+        c.close()
         # Capture new screenshots from an unmodified synthetic data set.
         c = context(browser)
         page = open_page(c)
@@ -125,7 +157,7 @@ try:
         # Verify service worker installation, using an isolated fresh synthetic fixture.
         c = context(browser, worker="allow")
         page = open_page(c)
-        assert page.evaluate("navigator.serviceWorker.ready.then(async r => !!r.active && (await caches.keys()).includes('reps-v12'))")
+        assert page.evaluate("navigator.serviceWorker.ready.then(async r => !!r.active && (await caches.keys()).includes('reps-v13'))")
         c.close()
         browser.close()
         print("PASS: real Chromium mobile viewport, lap record, undo, add/edit, history, existing controls, analysis/settings, service worker, README screenshot capture.")
