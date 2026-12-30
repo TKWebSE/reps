@@ -15,7 +15,9 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         page = new WebView(this);
         page.setBackgroundColor(0xff090e1c);
-        page.setOnApplyWindowInsetsListener((view, insets) -> {
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.addView(page);
+        frame.setOnApplyWindowInsetsListener((view, insets) -> {
             view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                     insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets;
@@ -47,7 +49,7 @@ public final class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain", "UTF-8", null);
             }
         });
-        setContentView(page);
+        setContentView(frame);
         page.setImportantForAutofill(WebView.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         page.loadUrl("https://offline.invalid/index.html");
     }
