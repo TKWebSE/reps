@@ -18,6 +18,10 @@ jobs:
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
       - run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          scratch=$(mktemp -d)
+          python3 android/prepare.py "$scratch"
+          echo '{"type":"module"}' > "$scratch/package.json"
+          TZ=Asia/Tokyo node android/regression.mjs "$scratch"
           bash android/build-trial.sh
           # Synthetic negative control only. Never a production pin or approval.
           echo '{"trialPackage":"io.github.tkwebse.reps.trial","releasePackage":"io.github.tkwebse.reps","releaseCertificate":"0000000000000000000000000000000000000000000000000000000000000000"}' > "$RUNNER_TEMP/test-identity.json"
@@ -64,7 +68,7 @@ jobs:
           adb shell input keyevent 82
           adb install Reps-0.1.0-trial.apk
           adb shell am start -W -n io.github.tkwebse.reps.trial/.MainActivity
-          python3 android/trial-smoke.py
+          python3 android/trial-smoke.py || { adb logcat -d -s chromium:E AndroidRuntime:E | tail -30; exit 1; }
           adb emu kill
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && hashFiles('home.png') != ''

@@ -10,13 +10,17 @@ def adb(*args):
 
 
 def find(label, shot):
-    for _ in range(10):
-        time.sleep(0.5)
+    for _ in range(15):
+        time.sleep(1)
         adb("shell", "uiautomator", "dump", "/sdcard/reps.xml")
         xml = adb("exec-out", "cat", "/sdcard/reps.xml")
         with open(shot, "wb") as output:
             output.write(adb("exec-out", "screencap", "-p"))
-        for node in ET.fromstring(xml).iter("node"):
+        if not xml.startswith(b"<?xml"):
+            continue
+        root = ET.fromstring(xml)
+        print("UI", [n.get("text", "")[:24] for n in root.iter("node") if n.get("text")][:24])
+        for node in root.iter("node"):
             if label == (node.get("text", "") + node.get("content-desc", "")):
                 return list(map(int, re.findall(r"\d+", node.get("bounds"))))
     raise RuntimeError("Expected reps control not visible: " + label)
@@ -27,6 +31,7 @@ def tap(bounds):
     adb("shell", "input", "tap", str((x+right)//2), str((y+bottom)//2))
 
 
+time.sleep(5)
 tap(find("+50回", "home.png"))
 undo = find("取り消す", "recorded.png")
 xml = adb("exec-out", "cat", "/sdcard/reps.xml").decode()
