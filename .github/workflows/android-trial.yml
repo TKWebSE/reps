@@ -1,0 +1,111 @@
+name: Reps trial
+on:
+  pull_request:
+    paths: ['android/**', '.github/workflows/android-trial.yml', 'web/**']
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+      - run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          bash android/build-trial.sh
+          # Synthetic negative control only. Never a production pin or approval.
+          echo '{"trialPackage":"io.github.tkwebse.reps.trial","releasePackage":"io.github.tkwebse.reps","releaseCertificate":"0000000000000000000000000000000000000000000000000000000000000000"}' > "$RUNNER_TEMP/test-identity.json"
+      - uses: TKWebSE/DeployDock@80aa01557404ed36aa1b9f9cdba100a32f72efd3
+        with:
+          apk: Reps-0.1.0-trial.apk
+          channel: trial
+          variant: trialDebug
+          identity: ${{ runner.temp }}/test-identity.json
+          output: ${{ runner.temp }}/trial-evidence.json
+      - name: Validate trial record
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          r = json.loads((pathlib.Path(os.environ["RUNNER_TEMP"]) / 'trial-evidence.json').read_bytes())
+          data = pathlib.Path("Reps-0.1.0-trial.apk").read_bytes()
+          assert r["commit"] == os.environ["GITHUB_SHA"]
+          assert r["channel"] == "trial" and r["debuggable"] is True
+          assert r["versionCode"] == 1 and r["versionName"] == "0.1.0-trial"
+          assert r["size"] == len(data) and r["sha256"] == hashlib.sha256(data).hexdigest()
+          print(json.dumps(r))
+          PY
+      - name: Test on disposable Android 15 emulator
+        timeout-minutes: 10
+        run: |
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          runner=()
+          if ! test -w /dev/kvm; then runner=(sudo -n runuser -u "$USER" -g "$(stat -c %G /dev/kvm)" -- env "ANDROID_HOME=$ANDROID_HOME" "ANDROID_SDK_ROOT=$ANDROID_HOME" "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" "HOME=$HOME" "PATH=$PATH"); fi
+          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          echo no | avdmanager create avd -d pixel_4 -n trial -k "system-images;android-35;google_apis;x86_64"
+          test -f "$ANDROID_AVD_HOME/trial.ini"
+          "${runner[@]}" "$ANDROID_HOME/emulator/emulator" -avd trial -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect > /tmp/avd.log 2>&1 &
+          pid=$!
+          trap 'tail -60 /tmp/avd.log' ERR
+          adb start-server
+          for attempt in {1..60}; do
+            kill -0 "$pid"
+            if adb get-state 2>/dev/null | grep -q device; then break; fi
+            sleep 2
+          done
+          timeout 30 adb wait-for-device
+          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
+          adb shell input keyevent 82
+          adb install Reps-0.1.0-trial.apk
+          adb shell am start -W -n io.github.tkwebse.reps.trial/.MainActivity
+          python3 android/trial-smoke.py
+          adb emu kill
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('home.png') != ''
+        with:
+          name: trial-screens
+          path: |
+            home.png
+            recorded.png
+            undone.png
+          retention-days: 1
+      - name: Seal pilot delivery to the one-time recipient
+        run: |
+          cat > "$RUNNER_TEMP/recipient.pem" <<'EOF'
+          -----BEGIN CERTIFICATE-----
+          MIIEETCCAnmgAwIBAgIUZ2gtCIS4ZfFhXDbelzk1ALOleYgwDQYJKoZIhvcNAQEL
+          BQAwGDEWMBQGA1UEAwwNVHJpYWxUcmFuc2ZlcjAeFw0yNjEyMzAwNzM3NDBaFw0y
+          NzAxMDEwNzM3NDBaMBgxFjAUBgNVBAMMDVRyaWFsVHJhbnNmZXIwggGiMA0GCSqG
+          SIb3DQEBAQUAA4IBjwAwggGKAoIBgQDXEu7ovVTZJeNGBNcgGzYhUL99yuME7Vox
+          +znOX0urZyjJ4Y41rrCvEfRK0w4/98ZxZHEATa913UcCsLKImJWNfcIP9O9eVB+i
+          VsUG13fu2KfkTbSWjt12ueo8X1eBd58LxKl3Dh0JOa642pbif2JPaQrPyWE+0kRL
+          C+XwKHNcRmmXlgBe21seZ2XbAXkkM3rvNywJGHpmBOVeK7gaA0FoLlkp3JROwZqS
+          TUZnrnFGoz3teODsBi4Zv5BgHBjNCqLmBqSJ+J1P8d6YxvdKw2hTLTCKfNoHVJrU
+          bTsBuYf4THrZ5gNfxgdoE0c+BvupcyBJ/0IqGpfGkNEJmr71/AXbWX8NSjCcxbhv
+          CpPe/oyoIZYLNe9dEm0yOhIph3iwYpBicqA+4Uq6bs57RylTDYTIFV4sBGCkRbdt
+          IGtljLaVJzVhy7dOKsRghJK5B0rnBEphQFP2oTI3Yuw1XxcoWZSwcOFO1GDx9Kyu
+          FOiypvQ+6CZgZgUPLlGpLGgcP9kG0W8CAwEAAaNTMFEwHQYDVR0OBBYEFD8XsqN3
+          8Dm7eIIQBTrDY/cC4QXbMB8GA1UdIwQYMBaAFD8XsqN38Dm7eIIQBTrDY/cC4QXb
+          MA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGBAJSGt2HFf2Udrzyo
+          3zGH2qamBNdtrB8J/lPQ4mWTEc/vAxkLt3aGqqeFz4eR9nUzx7TAJxOmZPDNkUqp
+          zdqDSh5blpKzZWlss+DIm+3dkk2lO0/LvluEjAD1N+7yx7vYMrZgx2IqFebrpXs+
+          Ihmlo23G5wVXfh3kdMDfK/+e0rCg/67IfrIoS912CdGv0Fk5ORQo7fo4gFcmlSrq
+          frAl2ToXgGPx7gtGkjL/MJ+qKDLeUyusDlusXvpb0y9DWv+pf5BOcLrNt7+n0JBb
+          dQvzpKssC/koyFFnpf191kGYO2jW8hgoc71Ic4H6mJ8Rxm2DbfBf88Vq9WtUllrj
+          PxWvF9ih3aqp4LgJoEQg3R356Hh1Iw7ElxHk4Z8+i88HujG/niutdhjeA5Ng/c6U
+          HjYofZpk62HMogvQTHIj4uudb2M2Q9KyAeUsyzvL/ZXS17y0qeg9iaKDj/VuHY0/
+          mRHibDvMwnZwbG+HvmBxECOV+emGpH2aclQEHUW0K3/fmSUaiA==
+          -----END CERTIFICATE-----
+          EOF
+          openssl cms -encrypt -binary -aes256 -in Reps-0.1.0-trial.apk -outform DER -out trial.cms "$RUNNER_TEMP/recipient.pem"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sealed-trial
+          path: trial.cms
+          retention-days: 1

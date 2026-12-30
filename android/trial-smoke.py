@@ -1,0 +1,37 @@
+"""Interact with the installed trial on a fresh CI emulator only."""
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+
+def adb(*args):
+    return subprocess.check_output(["adb", *args], timeout=30)
+
+
+def find(label, shot):
+    for _ in range(10):
+        time.sleep(0.5)
+        adb("shell", "uiautomator", "dump", "/sdcard/reps.xml")
+        xml = adb("exec-out", "cat", "/sdcard/reps.xml")
+        with open(shot, "wb") as output:
+            output.write(adb("exec-out", "screencap", "-p"))
+        for node in ET.fromstring(xml).iter("node"):
+            if label == (node.get("text", "") + node.get("content-desc", "")):
+                return list(map(int, re.findall(r"\d+", node.get("bounds"))))
+    raise RuntimeError("Expected reps control not visible: " + label)
+
+
+def tap(bounds):
+    x, y, right, bottom = bounds
+    adb("shell", "input", "tap", str((x+right)//2), str((y+bottom)//2))
+
+
+tap(find("+50回", "home.png"))
+undo = find("取り消す", "recorded.png")
+xml = adb("exec-out", "cat", "/sdcard/reps.xml").decode()
+assert 'text="50回"' in xml or 'content-desc="50回"' in xml
+tap(undo)
+find("0回", "undone.png")
+xml = adb("exec-out", "cat", "/sdcard/reps.xml").decode()
+assert 'text="50回"' not in xml and 'content-desc="50回"' not in xml
