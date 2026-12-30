@@ -37,7 +37,8 @@ font-size:13px;font-weight:800;padding:8px 2px}
 """)
 for name in ["config", "state", "ui", "views/history", "views/analysis", "views/today", "views/edit"]:
     path = "js/" + name + ".js"
-    emit(path, read(path).replace("}, 6000);", "}, 15000);").replace("を保存しました", "を試用画面に反映しました")
+    emit(path, read(path).replace("\"show\"), 6000);", "\"show\"), id ? 30000 : 6000);").replace("を保存しました", "を試用画面に反映しました")
+         .replace("note, at); showToast(K.k", "note, at); renderToday(); showToast(K.k")
          .replace("を記録しました", "を試用画面に反映しました"))
 
 # The existing views own S.rows and optimistically update it. Only issue ephemeral IDs.

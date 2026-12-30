@@ -12,7 +12,9 @@ def adb(*args):
 def find(label, shot):
     for _ in range(15):
         time.sleep(1)
-        adb("shell", "uiautomator", "dump", "/sdcard/reps.xml")
+        result = adb("shell", "uiautomator", "dump", "/sdcard/reps.xml")
+        if b"dumped" not in result:
+            continue
         xml = adb("exec-out", "cat", "/sdcard/reps.xml")
         with open(shot, "wb") as output:
             output.write(adb("exec-out", "screencap", "-p"))
