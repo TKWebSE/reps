@@ -1,6 +1,7 @@
 """REPS browser smoke test and README screenshots; no production database access."""
 import datetime
 import functools
+import os
 import pathlib
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +17,9 @@ URL = f"http://127.0.0.1:{server.server_port}/"
 def context(browser, *, worker="block", width=390, height=844, **options):
     c = browser.new_context(viewport={"width": width, "height": height}, **options, device_scale_factor=2, timezone_id="Asia/Tokyo", service_workers=worker)
     c.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@*/dist/umd/supabase.min.js", lambda route: route.fulfill(status=200, content_type="application/javascript", body=MOCK))
+    if os.environ.get("REPS_OFFLINE_FONTS"):
+        c.route("https://fonts.googleapis.com/**", lambda route: route.abort())
+        c.route("https://fonts.gstatic.com/**", lambda route: route.abort())
     # Block real database traffic even if our local fixture fails.
     c.route("https://*.supabase.co/**", lambda route: route.abort())
     return c
@@ -24,11 +28,16 @@ def open_page(c):
     page.clock.install(time=datetime.datetime(2026,12,26,13,0,tzinfo=datetime.timezone.utc))
     page.goto(URL)
     expect(page.locator("#conn")).to_have_text("Supabaseにつながっています")
+    assert page.evaluate("""() => {
+        const sky = getComputedStyle(document.body, '::before');
+        return sky.backgroundImage.includes('galaxy.svg') && sky.position === 'fixed'
+            && sky.pointerEvents === 'none' && sky.animationName === 'none';
+    }""")
     page.evaluate("document.fonts.ready")
     return page
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(executable_path=os.environ.get("REPS_CHROMIUM_EXECUTABLE"))
         c = context(browser)
         page = open_page(c)
         errors = []
@@ -163,7 +172,7 @@ try:
         # Verify service worker installation, using an isolated fresh synthetic fixture.
         c = context(browser, worker="allow")
         page = open_page(c)
-        assert page.evaluate("navigator.serviceWorker.ready.then(async r => !!r.active && (await caches.keys()).includes('reps-v13'))")
+        assert page.evaluate("navigator.serviceWorker.ready.then(async r => !!r.active && (await caches.keys()).includes('reps-v14') && !!(await caches.match(new URL('galaxy.svg', location.href))))")
         c.close()
         browser.close()
         print("PASS: real Chromium mobile viewport, lap record, undo, add/edit, history, existing controls, analysis/settings, service worker, README screenshot capture.")
