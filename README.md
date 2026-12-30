@@ -15,6 +15,10 @@
 |---|---|---|---|
 | <img src="docs/images/today.png" width="200"> | <img src="docs/images/history.png" width="200"> | <img src="docs/images/analysis.png" width="200"> | <img src="docs/images/settings.png" width="200"> |
 
+散布図では小さな点を直接狙わず、近くの位置から最近傍探索で1日のデータを選べます。クリック・タップ、マウスを近づける操作、キーボードの左右矢印に対応。散歩の未記録は0分の実測と区別し、28pxより離れた点は選びません。保存データや集計式は変更しません。
+
+<img src="docs/images/scatter-nearest.webp" width="320" alt="架空データを使った散布図で最近傍の日の散歩・睡眠値を表示した実画面">
+
 ### 見た目の決まり
 
 暗いガラス調です。色と面の値は `web/style.css` の先頭にまとめてあります。

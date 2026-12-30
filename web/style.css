@@ -135,3 +135,8 @@ nav a{flex:1 1 0;flex-direction:column;gap:0;min-height:52px;padding:0;border-co
 #daily td{width:39%}
 #daily i{display:block;height:5px;border-radius:4px;background:var(--mint);margin-top:3px}
 #daily td:last-child i{background:var(--cyan)}
+
+/* REPS scatter inspection: select nearby data; no motion or native scroll interception. */
+#scatter:focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:8px}
+#scatter .selected-point{stroke:currentColor;stroke-width:2;fill-opacity:1}
+.scatter-detail{margin:8px 0;min-height:2.5em;padding:9px 10px;border:1px solid var(--line);border-radius:9px;color:inherit;font-size:14px;line-height:1.5;overflow-wrap:anywhere}

@@ -71,7 +71,7 @@
   </div>
   <p id="finding" aria-live="polite"></p>
   <div class="stat" id="stats"></div>
-  <div class="panel"><h3>散歩した時間(横)と睡眠時間(縦)</h3><svg id="scatter" role="img" aria-label="散歩と睡眠の散布図"></svg><p class="muted" style="margin:8px 0 0;font-size:14px">1つの点が1日です。睡眠記録がある日を比較します。相関と20分以上・未満の比較に限り、散歩の未記録を0分とします。相関は因果関係を示すものではありません。</p></div>
+  <div class="panel"><h3>散歩した時間(横)と睡眠時間(縦)</h3><svg id="scatter" role="group" tabindex="0" aria-label="散歩と睡眠の散布図。左右の矢印キーで日を選択" aria-describedby="scatterDetail"></svg><p id="scatterDetail" role="status" aria-live="polite" class="scatter-detail">点の近くをタップ・クリックすると、その日の値が表示されます。</p><p class="muted" style="margin:8px 0 0;font-size:14px">1つの点が1日です。睡眠記録がある日を比較します。相関と20分以上・未満の比較に限り、散歩の未記録を0分とします。相関は因果関係を示すものではありません。</p></div>
 </section>
 
 <section id="v-settings" class="view" aria-label="設定">

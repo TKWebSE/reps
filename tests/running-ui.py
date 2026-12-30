@@ -28,7 +28,7 @@ def open_page(c):
     return page
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(executable_path=__import__("os").getenv("CHROME"))
         c = context(browser)
         page = open_page(c)
         errors = []
@@ -96,6 +96,25 @@ try:
         expect(page.locator("#daily tr").nth(2).locator("td")).to_have_text(["—", "6時間"])
         expect(page.locator("#totals tr").nth(1).locator("td")).to_have_text(["30分", "10分", "3日"])
         expect(page.locator("#scatter circle")).to_have_count(5)
+        # Select a nearby point without hitting the small dot itself.
+        scatter = page.locator("#scatter")
+        scatter.scroll_into_view_if_needed()
+        dot = scatter.locator("circle").first.bounding_box()
+        page.mouse.click(dot["x"]+dot["width"]/2+12,dot["y"]+dot["height"]/2)
+        expect(page.locator("#scatter .selected-point")).to_have_count(1)
+        expect(page.locator("#scatterDetail")).to_contain_text("散歩 10分")
+        expect(page.locator("#scatterDetail")).to_contain_text("睡眠 8時間")
+        scatter.focus()
+        scatter.press("ArrowRight")
+        expect(page.locator("#scatterDetail")).to_contain_text("散歩 0分")
+        scatter.press("ArrowRight")
+        expect(page.locator("#scatterDetail")).to_contain_text("未記録（比較上0分）")
+        scatter.locator("..").screenshot(path=OUT / "scatter-nearest.png", animations="disabled")
+        scatter.press("End")
+        expect(page.locator("#scatter .selected-point")).to_have_count(1)
+        page.locator("#days button[value='30']").click()
+        page.locator("#days button[value='7']").click()
+        assert page.evaluate("document.documentElement.scrollWidth===innerWidth")
         expect(page.locator("#stats b")).to_have_text(["0.88", "5日", "9.0時間", "6.5時間"])
         page.get_by_role("button", name="散歩日の前夜の睡眠").click()
         expect(page.locator("#daily tr").first.locator("td")).to_have_text(["10分", "7時間"])
@@ -106,6 +125,15 @@ try:
           el.dispatchEvent(new TouchEvent("touchend", {bubbles:true,changedTouches:[new Touch({identifier:1,target:el,clientX:20})]}));
         }""")
         expect(page.get_by_role("link", name="設定")).to_have_attribute("aria-current", "page")
+        c.close()
+        # Touch users can select near a point without capturing the native swipe.
+        c = context(browser, width=390, has_touch=True, is_mobile=True, reduced_motion="reduce")
+        page = open_page(c)
+        page.get_by_role("link", name="分析").click()
+        expect(page.locator("#scatter circle").first).to_be_visible()
+        page.locator("#scatter circle").first.tap()
+        expect(page.locator("#scatter .selected-point")).to_have_count(1)
+        expect(page.locator("#scatterDetail")).to_contain_text("睡眠")
         c.close()
         # Capture new screenshots from an unmodified synthetic data set.
         c = context(browser)
@@ -163,7 +191,7 @@ try:
         # Verify service worker installation, using an isolated fresh synthetic fixture.
         c = context(browser, worker="allow")
         page = open_page(c)
-        assert page.evaluate("navigator.serviceWorker.ready.then(async r => !!r.active && (await caches.keys()).includes('reps-v13'))")
+        assert page.evaluate("navigator.serviceWorker.ready.then(async r => !!r.active && (await caches.keys()).includes('reps-v14'))")
         c.close()
         browser.close()
         print("PASS: real Chromium mobile viewport, lap record, undo, add/edit, history, existing controls, analysis/settings, service worker, README screenshot capture.")
