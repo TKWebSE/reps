@@ -3,6 +3,8 @@ import { S } from "../state.js";
 import { rowDay } from "../config.js";
 let lag = true;
 let days = 90;
+let pointPositions = [];
+let selectedDay = null;
 
 function dailyRows() {
   const totals = new Map();
@@ -49,7 +51,7 @@ function renderTrends(rows) {
 
 // Keep missing walks distinct in daily totals. Only comparisons assume zero.
 function comparisonPairs(rows) {
-  return rows.filter(row => row.y != null).map(({ x, y }) => ({ x: x ?? 0, y }));
+  return rows.filter(row => row.y != null).map(({ day, x, y }) => ({ day, walkMissing: x == null, x: x ?? 0, y }));
 }
 
 function corr(p) { const n = p.length, mx = p.reduce((a, b) => a + b.x, 0) / n, my = p.reduce((a, b) => a + b.y, 0) / n; let sxy = 0, sxx = 0, syy = 0; p.forEach(({ x, y }) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; }); return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null; }
@@ -75,9 +77,74 @@ function drawScatter(p) {
   const gx = [0, mx / 2, mx].map(v => '<text x="' + X(v) + '" y="' + (H - 10) + '" text-anchor="middle" fill="currentColor" font-size="12" opacity=".75">' + Math.round(v) + '分</text>').join("");
   const gy = [0, my / 2, my].map(v => '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--line)"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end" fill="currentColor" font-size="12" opacity=".75">' + (v / 60).toFixed(0) + '時間</text>').join("");
   svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-  svg.innerHTML = gy + gx + (p.length ? p.map(v => '<circle cx="' + X(v.x) + '" cy="' + Y(v.y) + '" r="7" fill="var(--mint)" fill-opacity=".85"/>').join("")
+  pointPositions = p.map((v, i) => ({ ...v, cx: X(v.x), cy: Y(v.y), i }));
+  svg.innerHTML = gy + gx + (p.length ? pointPositions.map(v => '<circle cx="' + v.cx + '" cy="' + v.cy + '" r="7" fill="var(--mint)" fill-opacity=".85" data-point="' + v.i + '"/>').join("")
     : '<text x="' + ((L + W - R) / 2) + '" y="' + ((Y(my) + Y(my / 2)) / 2 + 5) + '" text-anchor="middle" fill="currentColor" opacity=".7" font-size="15">比較できる記録がありません</text>');
+  showPoint(pointPositions.find(v => v.day === selectedDay));
 }
+// Nearest-neighbor selection uses display-space distances rather than mixed units
+// (minutes vs. hours). Limit the hit radius to avoid selecting a distant day.
+function nearestPoint(x, y, radius = 28) {
+  let nearest, distance = radius * radius;
+  for (const p of pointPositions) {
+    const d = (p.cx - x) ** 2 + (p.cy - y) ** 2;
+    if (d < distance) { nearest = p; distance = d; }
+  }
+  return nearest;
+}
+function showPoint(point) {
+  selectedDay = point?.day ?? null;
+  const circles = $("scatter").querySelectorAll("circle[data-point]");
+  for (const circle of circles) {
+    const selected = point && Number(circle.dataset.point) === point.i;
+    circle.classList.toggle("selected-point", !!selected);
+    circle.setAttribute("r", selected ? 9 : 7);
+  }
+  const text = $("scatterDetail");
+  if (!point) {
+    text.textContent = "点の近くをタップ・クリックすると、その日の値が表示されます。";
+    return;
+  }
+  const walk = point.walkMissing ? "未記録（比較上0分）" : fmtV("分", point.x);
+  const overlapping = pointPositions.filter(v => v.cx === point.cx && v.cy === point.cy).length;
+  const info = point.day.replaceAll("-", "/") + "｜散歩 " + walk + "｜睡眠 " + fmtV("分", point.y) +
+    (overlapping > 1 ? "｜同じ位置に" + overlapping + "日（再タップまたは矢印キーで切替）" : "");
+  // Prevent repetitive announcements while the pointer stays by the same point.
+  if (text.textContent !== info) text.textContent = info;
+}
+const scatter = $("scatter");
+function pointAtEvent(e) {
+  const rect = scatter.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const view = scatter.viewBox.baseVal;
+  const x = (e.clientX - rect.left) * view.width / rect.width;
+  const y = (e.clientY - rect.top) * view.height / rect.height;
+  return nearestPoint(x, y);
+}
+scatter.addEventListener("click", e => {
+  const point = pointAtEvent(e);
+  if (!point) return showPoint();
+  const tied = pointPositions.filter(v => v.cx === point.cx && v.cy === point.cy);
+  const current = tied.findIndex(v => v.day === selectedDay);
+  showPoint(tied[(current + 1) % tied.length]);
+});
+scatter.addEventListener("pointermove", e => {
+  if (e.pointerType === "mouse") {
+    const point = pointAtEvent(e);
+    const current = pointPositions.find(v => v.day === selectedDay);
+    const samePosition = point && current && point.cx === current.cx && point.cy === current.cy;
+    if (!samePosition && (point?.day ?? null) !== selectedDay) showPoint(point);
+  }
+}, { passive: true });
+scatter.addEventListener("keydown", e => {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key) || !pointPositions.length) return;
+  e.preventDefault();
+  const i = pointPositions.findIndex(v => v.day === selectedDay);
+  let next = e.key === "Home" ? 0 : e.key === "End" ? pointPositions.length - 1 :
+    i === -1 ? 0 : i + (e.key === "ArrowRight" ? 1 : -1);
+  next = Math.min(pointPositions.length - 1, Math.max(0, next));
+  showPoint(pointPositions[next]);
+});
 const scatterRO = new ResizeObserver(() => drawScatter(comparisonPairs(dailyRows())));
 scatterRO.observe($("scatter"));
 for (const id of ["days", "lag"]) {
