@@ -1,5 +1,9 @@
 # REPS
 
+> **Android 試用版は架空データ専用です。保存・同期・ログインはできません。** 日々の記録には既存の Web 版を使ってください。[試用版の導入・正式移行の条件](docs/android-trial.md)
+
+## Web 版
+
 筋トレ・散歩・ランニング・睡眠を記録して振り返るアプリです。
 
 - **今日**: スクワット・ダンベル・散歩・ランニング・睡眠をタップで記録します(押すとすぐ保存されます)
@@ -155,3 +159,15 @@ create policy "own rows insert" on public.events for insert to authenticated wit
 create policy "own rows delete" on public.events for delete to authenticated using (user_id = (select auth.uid()));
 -- Claude経由(ログインなし)で書いた行は、最初に登録したユーザーの行にする(トリガー events_fill_owner)
 ```
+
+## Android 試用版の実行画面
+
+Android 15 エミュレーターで同梱の画面から「+50回」を押し、「取り消す」で0回に戻す。試用版は取消を30秒表示し、記録直後から「直す」を使える。Web 版の挙動は変更していない。
+
+| 起動 | 50回を反映 | 取消後 |
+|---|---|---|
+| ![起動](docs/images/trial-home.webp) | ![試用中](docs/images/trial-recorded.webp) | ![取消](docs/images/trial-undone.webp) |
+
+同じ試用モジュールを PC Chromium で表示した画面
+
+![試用版のPC表示](docs/images/trial-desktop.webp)
